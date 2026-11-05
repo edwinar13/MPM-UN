@@ -602,10 +602,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Módulo de espasticidad</string>
+            <string>Módulo de elasticidad</string>
            </property>
            <property name="text">
-            <string>E (KPa):</string>
+            <string>E (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -621,10 +621,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Módulo de espasticidad</string>
+            <string>Módulo de elasticidad</string>
            </property>
            <property name="text">
-            <string>E (KPa):</string>
+            <string>E (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -640,7 +640,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Coeficiente de poisson</string>
+            <string>Coeficiente de Poisson</string>
            </property>
            <property name="text">
             <string>ν :</string>
@@ -659,7 +659,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Coeficiente de poisson</string>
+            <string>Coeficiente de Poisson</string>
            </property>
            <property name="text">
             <string>ν :</string>
@@ -678,10 +678,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Cohesión</string>
            </property>
            <property name="text">
-            <string>C' (KPa):</string>
+            <string>C' (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -697,10 +697,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Cohesión</string>
            </property>
            <property name="text">
-            <string>C' (KPa):</string>
+            <string>C' (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -716,7 +716,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de fricción </string>
+            <string>Ángulo de fricción</string>
            </property>
            <property name="text">
             <string>ϕ (°):</string>
@@ -735,7 +735,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de fricción </string>
+            <string>Ángulo de fricción</string>
            </property>
            <property name="text">
             <string>ϕ (°):</string>
@@ -754,7 +754,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Densidad (en doble fase, densidad seca)</string>
            </property>
            <property name="text">
             <string>ρ (kg/m3):</string>
@@ -773,7 +773,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Densidad (en doble fase, densidad seca)</string>
            </property>
            <property name="text">
             <string>ρ (kg/m3):</string>
@@ -792,7 +792,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de dilatancia </string>
+            <string>Ángulo de dilatancia</string>
            </property>
            <property name="text">
             <string>ψ (°):</string>
@@ -811,7 +811,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de dilatancia </string>
+            <string>Ángulo de dilatancia</string>
            </property>
            <property name="text">
             <string>ψ (°):</string>
@@ -830,7 +830,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Modelo constitutivo</string>
            </property>
            <property name="text">
             <string>Modelo:</string>
@@ -849,7 +849,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Modelo constitutivo</string>
            </property>
            <property name="text">
             <string>m</string>
@@ -868,7 +868,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Propiedades de doble fase</string>
            </property>
            <property name="text">
             <string>Doble fase:</string>
@@ -887,7 +887,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Propiedades de doble fase</string>
            </property>
            <property name="text">
             <string>----</string>
@@ -942,10 +942,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Módulo de espasticidad</string>
+            <string>Módulo de elasticidad</string>
            </property>
            <property name="text">
-            <string>E (KPa):</string>
+            <string>E (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -964,7 +964,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="suffix">
-            <string> KPa</string>
+            <string> kPa</string>
            </property>
            <property name="decimals">
             <number>3</number>
@@ -995,7 +995,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Coeficiente de poisson</string>
+            <string>Coeficiente de Poisson</string>
            </property>
            <property name="text">
             <string>ν :</string>
@@ -1048,10 +1048,10 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Cohesión</string>
            </property>
            <property name="text">
-            <string>C' (KPa):</string>
+            <string>C' (kPa):</string>
            </property>
            <property name="QLabelStyle" stdset="0">
             <number>3</number>
@@ -1070,7 +1070,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="suffix">
-            <string> KPa</string>
+            <string> kPa</string>
            </property>
            <property name="decimals">
             <number>2</number>
@@ -1101,7 +1101,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de fricción </string>
+            <string>Ángulo de fricción</string>
            </property>
            <property name="text">
             <string>ϕ (°):</string>
@@ -1120,7 +1120,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Densidad (en doble fase, densidad seca)</string>
            </property>
            <property name="text">
             <string>ρ (kg/m3):</string>
@@ -1238,7 +1238,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Ángulo  de dilatancia </string>
+            <string>Ángulo de dilatancia</string>
            </property>
            <property name="text">
             <string>ψ (°):</string>
@@ -1257,7 +1257,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Modelo constitutivo</string>
            </property>
            <property name="text">
             <string>Modelo:</string>
@@ -1276,7 +1276,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Porosidad inicial</string>
            </property>
            <property name="text">
             <string>Porosidad n0:</string>
@@ -1333,7 +1333,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Permeabilidad</string>
            </property>
            <property name="text">
             <string>Permeabilidad k:</string>
@@ -1377,7 +1377,7 @@ selection-color: #C8CC8E;
             </size>
            </property>
            <property name="toolTip">
-            <string>Cohesión </string>
+            <string>Módulo volumétrico del agua</string>
            </property>
            <property name="text">
             <string>Módulo agua Kw:</string>

@@ -966,7 +966,7 @@ class Ui_MainWindow(object):
         self.toolButton_home.setText(QCoreApplication.translate("MainWindow", u"Inicio", None))
         self.toolButton_drawData.setText(QCoreApplication.translate("MainWindow", u"Datos", None))
         self.toolButton_drawMesh.setText(QCoreApplication.translate("MainWindow", u"Mallado", None))
-        self.toolButton_drawProperties.setText(QCoreApplication.translate("MainWindow", u"Materiales", None))
+        self.toolButton_drawProperties.setText(QCoreApplication.translate("MainWindow", u"Propiedades", None))
         self.toolButton_drawPoint.setText(QCoreApplication.translate("MainWindow", u"Part\u00edculas", None))
         self.toolButton_drawBoundary.setText(QCoreApplication.translate("MainWindow", u"Contorno", None))
         self.toolButton_drawExecute.setText(QCoreApplication.translate("MainWindow", u"Ejecutar", None))

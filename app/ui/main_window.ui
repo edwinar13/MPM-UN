@@ -786,7 +786,7 @@ QCheckBox::indicator {
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>Materiales</string>
+                <string>Propiedades</string>
                </property>
                <property name="icon">
                 <iconset resource="../resources/iconos.qrc">
