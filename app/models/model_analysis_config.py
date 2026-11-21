@@ -90,8 +90,9 @@ class AnalysisStage:
     # Coeficiente de fricción de Coulomb entre cuerpos (solo si multi_body)
     friction: float = 0.0
     # Normales de contacto: 'fija_y' (la de la referencia, solo contactos
-    # horizontales) o 'gradiente' (calculadas, cualquier geometría). Ver
-    # docs/contacto_multicuerpo.md. Sin interfaz todavía.
+    # horizontales, +y para el primer cuerpo), 'ejes' (calculadas y redondeadas
+    # a ±x o ±y: caras verticales y horizontales, muros) o 'gradiente'
+    # (calculadas sin redondear, sin interfaz). Ver docs/contacto_multicuerpo.md.
     contact_normals: str = 'fija_y'
 
     # ─── Cambios al entrar a la etapa ───

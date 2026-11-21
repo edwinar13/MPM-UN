@@ -54,6 +54,13 @@ aplicación (≈ 15 de octubre de 2026).
 - [x] Resultados: flechas de las fuerzas (rojo) y velocidades iniciales (azul)
       asignadas a los puntos, como en el dibujo; siguen al punto en la animación
       y se ocultan con "Ver cargas y velocidades" — 10 oct.
+- [ ] Tabla resumen: se congela con muchos puntos. Filtra en cada tecla
+      (`textEdited`) y llena un `QTableWidget` con una celda por valor: el talud
+      completo son 6740 × 172 = 1 159 280 filas × 21 columnas (≈ 24 M celdas).
+      Opciones: filtrar al pulsar Enter, tope de puntos con aviso (el CSV sigue
+      exportando todo), o `QTableView` con modelo propio. Además la columna
+      "Tiempo" del CSV mezcla incrementos (0–10) y segundos acumulados (10–18):
+      agregar columnas de etapa y tiempo propio de la etapa — 12 nov.
 
 ## 2. Cargas
 
@@ -95,6 +102,23 @@ aplicación (≈ 15 de octubre de 2026).
       sería trabajo futuro — 10 y 22 oct.
 - [ ] Restricciones actuales de la etapa de consolidación: un solo material y sin
       multicuerpo ([plan_dos_fases_ui.md](plan_dos_fases_ui.md), decisión 3).
+- [ ] **Nivel freático en una fase (esfuerzos efectivos), para el muro** — pedido
+      del director, 18 nov. No usa la doble fase: el motor de Caro no tiene nivel
+      freático, presión hidrostática ni succión, y sus casos validados son con
+      gravedad 0 (solo exceso de presión de poros). Para agua en reposo basta:
+      - u = γw·(z_NF − y) por partícula bajo el nivel freático (0 encima),
+        recalculada cada paso con la posición actual;
+      - a `particles_to_nodes` / `particles_to_nodes_gauss2` se les pasa
+        `sig − u` en (xx, yy, zz) (compresión negativa); `sig` sigue siendo
+        efectivo para Mohr-Coulomb y la actualización de esfuerzos. Se hace en
+        `model_execute_analysis.py` (líneas ~461 y ~601), sin tocar `explicit2.py`;
+      - densidad saturada para el material bajo el nivel freático;
+      - el contacto transmite solo el empuje del agua del relleno y la subpresión;
+        el agua libre (sin suelo) sigue entrando como carga;
+      - interfaz: cota del NF y γw, campo de resultados `PRESIONPOROS`;
+      - verificación: columna de suelo con NF (σ'v = γ·z arriba, γ'·z abajo).
+      Alternativa sin código: densidad sumergida + empuje del agua como fuerzas.
+      Esfuerzo ≈ 2 días.
 
 ## 4. Validación y decisiones de modelo
 
@@ -129,6 +153,20 @@ aplicación (≈ 15 de octubre de 2026).
       15–40° y frena el deslizamiento; hoy se usa la normal vertical. Trabajo
       futuro: normales desde la geometría
       ([contacto_multicuerpo.md](contacto_multicuerpo.md)).
+- [ ] **El contacto 'fija_y' depende del orden de los grupos**: da normal +y al
+      PRIMER grupo seleccionado (lo supone abajo) y −y al segundo. En el talud la
+      base va primero y funciona; en el primer muro (22 oct.) el muro quedó
+      primero, el contacto de la base se leyó al revés y el muro cayó en caída
+      libre a través de la fundación (1.6 m en 0.6 s) hasta sacar partículas de
+      la malla. La interfaz no lo advierte. Se resuelve con las normales 'ejes'
+      (no dependen del orden; desde el 28 oct. son el valor por defecto de las
+      etapas nuevas); con 'fija_y' el tooltip avisa que el primer grupo debe ser
+      el de abajo.
+- [x] **Normales de contacto 'ejes'** (muro): la normal por gradiente redondeada a
+      ±x o ±y, nuevo modo de `contact2` y campo "Normales de contacto" en el
+      diálogo de etapas. 'fija_y' idéntico bit a bit (muro de dos cuerpos, 19
+      campos, diferencia 0); bloques contra la solución analítica exactos en
+      pared vertical, piso y esquina — 28 oct.
 - [ ] Caso del muro en voladizo (objetivo de la tesis), trabajado fuera de este
       repositorio: requiere normales horizontales en el contacto muro–relleno y
       revisar el amortiguamiento local en el paso multicuerpo antes de traerlo.

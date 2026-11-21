@@ -24,7 +24,7 @@ El spec de etapas son etapas separadas por ';', cada una:
     courant, damp, plast (0|1), gauss (0|1), tolff, tolee
     multi  (0|1) un cuerpo por grupo de puntos materiales, con contacto
     mu     fricción entre cuerpos
-    normales  fija_y | gradiente (normales de contacto)
+    normales  fija_y | ejes | gradiente (normales de contacto)
     reset  (0|1) reiniciar deformaciones al entrar a la etapa
     mat    cambio de material, por nombre: Grupo>Material+Grupo>Material
     nombre etiqueta de la etapa

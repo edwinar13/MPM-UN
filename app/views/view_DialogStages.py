@@ -252,6 +252,9 @@ def stages_summary_html(stages, gravity, fps, resume_from=0):
         plast = "elastoplástico" if st.get("PLASTICIDAD") else "elástico"
         line = (f"<b>{i}. {st.get('NOMBRE') or labels.get(tipo, tipo)}</b> — "
                 f"{labels.get(tipo, tipo)}, {extent}, amort. {float(st.get('DAMPING', 0)):g}, {plast}")
+        if tipo == "dynamic" and st.get("MULTICUERPO"):
+            normales = "por ejes" if st.get("NORMALESCONTACTO") == "ejes" else "vertical"
+            line += f", contacto μ = {float(st.get('FRICCION', 0)):g} (normales {normales})"
         if resume_from and i < resume_from:
             line = f"<span style='color:#777777'>{line} (se salta)</span>"
         lines.append(line)
@@ -275,6 +278,7 @@ def _new_stage_dict(stage_type="dynamic", name="Etapa"):
         "TOLEE": 0.01,
         "PLASTICIDAD": d["PLASTICIDAD"],
         "GAUSS": d["GAUSS"],
+        "NORMALESCONTACTO": "ejes",
     }
 
 
@@ -464,6 +468,19 @@ class DialogStages(QDialog):
         self.spFriction = self._make_dspin(0.0, 10.0, 0.01, 3)
         self.spFriction.setToolTip("Coeficiente de fricción de Coulomb μ entre cuerpos.")
         self._add_row(form, "friction", "Fricción μ", self.spFriction)
+
+        self.cbNormals = QComboBox()
+        self.cbNormals.addItem("Por ejes (caras verticales y horizontales)", "ejes")
+        self.cbNormals.addItem("Vertical (solo contactos horizontales)", "fija_y")
+        self.cbNormals.setToolTip(
+            "Dirección de la normal en cada nodo de contacto.\nPor ejes: se calcula "
+            "en cada nodo y se redondea a horizontal o vertical (muros, esquinas); "
+            "no depende del orden de los grupos.\nVertical: normal +y para el "
+            "primer grupo seleccionado (debe ser el de abajo); solo sirve para "
+            "contactos horizontales, como la base del talud.\nNinguna sirve para "
+            "caras inclinadas.")
+        self.cbNormals.currentIndexChanged.connect(self._on_field_changed)
+        self._add_row(form, "normals", "Normales de contacto", self.cbNormals)
 
         self.cbReset = QComboBox()
         self.cbReset.addItem("No", False)
@@ -694,6 +711,7 @@ class DialogStages(QDialog):
             self._set_combo_data(self.cbGauss, stage.get("GAUSS", None))
             self._set_combo_data(self.cbContact, bool(stage.get("MULTICUERPO", False)))
             self.spFriction.setValue(float(stage.get("FRICCION", 0.0)))
+            self._set_combo_data(self.cbNormals, stage.get("NORMALESCONTACTO", "fija_y"))
             self._set_combo_data(self.cbReset, bool(stage.get("REINICIARDEFORMACIONES", False)))
             changes = stage.get("CAMBIOMATERIAL") or {}
             for gid, cb in self.cbMaterial.items():
@@ -724,6 +742,7 @@ class DialogStages(QDialog):
         # La interfaz friccional solo existe en etapas dinámicas
         stage["MULTICUERPO"] = bool(self.cbContact.currentData()) and stage["TIPO"] == "dynamic"
         stage["FRICCION"] = self.spFriction.value()
+        stage["NORMALESCONTACTO"] = self.cbNormals.currentData()
         stage["REINICIARDEFORMACIONES"] = bool(self.cbReset.currentData())
         stage["CAMBIOMATERIAL"] = {gid: cb.currentData()
                                    for gid, cb in self.cbMaterial.items()
@@ -742,9 +761,10 @@ class DialogStages(QDialog):
     def _update_friction_visibility(self, *_):
         show = (self.cbType.currentData() == "dynamic"
                 and bool(self.cbContact.currentData()))
-        label, field = self._rows["friction"]
-        label.setVisible(show)
-        field.setVisible(show)
+        for key in ("friction", "normals"):
+            label, field = self._rows[key]
+            label.setVisible(show)
+            field.setVisible(show)
 
     def _update_dt_label(self):
         if self.dt_provider is None:

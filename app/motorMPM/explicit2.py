@@ -2672,6 +2672,11 @@ def contact(body1, body2, nmassS, nmomentumS, mesh, dt, miu):
 # normal de 15-40° en superficies inclinadas respecto a la malla); con la normal
 # exacta el resultado es igual al analítico. Se deja aquí como trabajo futuro,
 # sin interfaz. Ver docs/contacto_multicuerpo.md y tools/experimentos/plano_inclinado.py.
+#
+# (2026-10-28) Modo 'ejes': la normal de 'gradiente' redondeada a +-x o +-y, para
+# cuerpos con caras verticales y horizontales (muro en voladizo). Exacto contra la
+# solucion analitica en pared vertical, piso y esquina; no depende del orden de los
+# cuerpos. Se elige por etapa en el dialogo; 'fija_y' sigue igual para el talud.
 # =====================================================================================
 
 
@@ -2708,6 +2713,8 @@ def contact2(bodies, nmassS, nmomentumS, mesh, dt, miu, normales='fija_y'):
                valido para contactos horizontales)
                'gradiente' = normal calculada con el gradiente de masa nodal de
                los cuerpos, comun (y opuesta) para cada par; cualquier geometria
+               'ejes' = la de 'gradiente' redondeada a +-x o +-y: para cuerpos
+               con caras horizontales y verticales (muros)
     Devuelve la lista de nmomentum corregidos, en el orden de `bodies`.
     """
     inci, cor, node_support, active_nodes = mesh
@@ -2744,7 +2751,7 @@ def contact2(bodies, nmassS, nmomentumS, mesh, dt, miu, normales='fija_y'):
         norm_1 = np.zeros((len(ncontacS[0]), 2))
         norm_1[:, 1] = 1
         norms = [norm_1, - norm_1]  # garantizar colinealidad de las normales
-    elif normales == 'gradiente':
+    elif normales in ('gradiente', 'ejes'):
         # Normal hacia afuera del cuerpo k a partir de g_k = sum Mp grad N_i(xp).
         # OJO con el signo: g_k NO es el gradiente espacial de la densidad. En
         # un nodo del borde, las particulas del cuerpo quedan de un lado y
@@ -2769,6 +2776,15 @@ def contact2(bodies, nmassS, nmomentumS, mesh, dt, miu, normales='fija_y'):
         norms = []
         for d, ncS in zip(dirs, ncontacS):
             d = d[ncS, :]
+            if normales == 'ejes':
+                # Cuerpos con caras alineadas con la malla (muros): la normal
+                # calculada se redondea al eje mas cercano, +-x o +-y. Quita el
+                # error de las esquinas sin perder la direccion de la cara. Con
+                # 2 cuerpos d_2 = -d_1 exacto, asi que las normales redondeadas
+                # tambien son opuestas (empate |dx| = |dy| va a y en los dos).
+                ex = np.abs(d[:, 0]) > np.abs(d[:, 1])
+                d = np.column_stack((np.where(ex, np.sign(d[:, 0]), 0.0),
+                                     np.where(ex, 0.0, np.sign(d[:, 1]))))
             mag = np.sqrt(d[:, 0]**2 + d[:, 1]**2)[:, None]
             # |d| = 0 (sin direccion definida): normal nula, el nodo no se
             # corrige. normals() dividia sin proteger y devolvia NaN.

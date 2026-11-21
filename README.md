@@ -52,7 +52,7 @@ MPM-UN/
 ## 💻 Instalación
 
 ### Requisitos Previos
-- **Python 3.9+**
+- **Python 3.13** (versión con la que se validó; Numba 0.61 admite de 3.10 a 3.13)
 - (Recomendado) Sistema operativo de 64-bits debido al alto requerimiento de memoria en simulaciones extensas con NumPy/Numba.
 
 ### Pasos
@@ -75,7 +75,7 @@ MPM-UN/
      source .venv/bin/activate
      ```
 
-3. **Instala las dependencias** requeridas (PySide6, NumPy, Numba, Matplotlib, Pandar, etc):
+3. **Instala las dependencias** requeridas (PySide6, NumPy, Numba, Matplotlib, gmsh, etc.):
    ```bash
    pip install -r requirements.txt
    ```
