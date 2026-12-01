@@ -25,7 +25,9 @@ El spec de etapas son etapas separadas por ';', cada una:
     multi  (0|1) un cuerpo por grupo de puntos materiales, con contacto
     mu     fricción entre cuerpos
     normales  fija_y | ejes | gradiente (normales de contacto)
+    dampcont  antes | despues (amortiguamiento local antes o después del contacto)
     reset  (0|1) reiniciar deformaciones al entrar a la etapa
+    resetpos (0|1) además devolver los puntos a su posición inicial
     mat    cambio de material, por nombre: Grupo>Material+Grupo>Material
     nombre etiqueta de la etapa
 
@@ -64,7 +66,8 @@ _ALIAS = {
     "tolff": "TOLFF", "tolee": "TOLEE",
     "nombre": "NOMBRE", "maxit": "MAXITER",
     "multi": "MULTICUERPO", "mu": "FRICCION", "normales": "NORMALESCONTACTO",
-    "reset": "REINICIARDEFORMACIONES", "mat": "CAMBIOMATERIAL",
+    "dampcont": "AMORTIGUAMIENTOCONTACTO",
+    "reset": "REINICIARDEFORMACIONES", "resetpos": "REINICIARPOSICIONES", "mat": "CAMBIOMATERIAL",
     "p0": "PRESIONPOROSINICIAL",
 }
 _TIPOS = ("geostatic", "load_increment", "dynamic", "consolidation")
@@ -96,11 +99,11 @@ def parse_stages(spec):
                 raise SystemExit(f"Clave desconocida '{k}' en la etapa {i + 1}")
             key = _ALIAS[k]
             v = v.strip()
-            if key in ("NOMBRE", "NORMALESCONTACTO"):
+            if key in ("NOMBRE", "NORMALESCONTACTO", "AMORTIGUAMIENTOCONTACTO"):
                 st[key] = v
             elif key in ("NUMEROINCREMENTOS", "PLASTICIDAD", "MAXITER"):
                 st[key] = int(v)
-            elif key in ("GAUSS", "MULTICUERPO", "REINICIARDEFORMACIONES"):
+            elif key in ("GAUSS", "MULTICUERPO", "REINICIARDEFORMACIONES", "REINICIARPOSICIONES"):
                 st[key] = bool(int(v))
             elif key == "CAMBIOMATERIAL":
                 # nombres por ahora; main() los traduce a ids con el proyecto

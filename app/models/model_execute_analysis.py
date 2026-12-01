@@ -192,6 +192,7 @@ class ModelExcuteAnalysisMPM:
         # Puntos materiales
         self.__mp_mp_elem = None
         self.__mp_xp = None
+        self.__mp_xp0 = None   # posiciones del modelo dibujado (reiniciar posiciones)
         self.__mp_active_elem = None
         self.__mp_nmp = None
         # Cuerpos: un grupo de puntos materiales = un rango [start, end) de
@@ -635,6 +636,94 @@ class ModelExcuteAnalysisMPM:
                 grids[k], particle, nvel, dtime, plasticity_flags[k])
             self.__mp_mp_elem[s] = mp_elem_b[k]
 
+    def _run_one_mpm_step_multibody_damp_post(self, plasticity_flags, mu, normals='fija_y'):
+        """Variante de _run_one_mpm_step_multibody con el amortiguamiento local
+        DESPUÉS del contacto (etapa con AMORTIGUAMIENTOCONTACTO = 'despues').
+
+        En el paso original el amortiguamiento de cada cuerpo se calcula con
+        la fuerza previa a la corrección de contacto, −α·|f_int + f_ext|·signo(p).
+        En los nodos de la interfaz esa fuerza no se anula en el equilibrio (es
+        el empuje o el peso que todavía no equilibra el contacto), así que el
+        amortiguamiento actúa como una fricción adicional y frena muros que
+        deberían deslizar. Aquí:
+          predictor sin amortiguamiento → contact2 →
+          fuerza corregida f_c = (p_c − p_n)/dt (incluye la de contacto) →
+          amortiguamiento −α·|f_c|·signo(p_n) → p = p_c + amortiguamiento·dt.
+        f_c es la fuerza neta del nodo, que sí se anula en el equilibrio.
+        El resto (Dirichlet, nodos→partículas) es idéntico al original.
+        """
+        inci, cor = self.mesh.inci(), self.mesh.cor()
+        ele_size, nelex = self.mesh.ele_size(), self.mesh.nelex()
+        fixed_nodesX = self.__bo_fixed_nodesX
+        fixed_nodesY = self.__bo_fixed_nodesY
+        dampfac = self.__step_dampfac
+        dtime = self.__tm_dt_time
+        if self.__node_support is None:
+            self.__node_support = self.mesh.nodeSupport()
+
+        xp, vp, Vp, Vp0, Mp = (self.__mp_xp, self.__vm_vp, self.__vm_Vp,
+                               self.__vm_Vp0, self.__vm_Mp)
+        sig, bp, tp = self.__vm_sig, self.__vm_bp, self.__vm_tp_current
+        Fp, epse, epsp, Prop = (self.__vm_Fp, self.__vm_epse,
+                                self.__vm_epsp, self.__mp_prop)
+        slices = [slice(b['start'], b['end']) for b in self.__bodies]
+
+        mp_elem_b, active_elem_b = [], []
+        for s in slices:
+            m, a = search_MP(self.__mp_mp_elem[s], xp[s], ele_size, nelex)
+            mp_elem_b.append(m)
+            active_elem_b.append(a)
+        active_elem = np.unique(np.concatenate(active_elem_b, axis=0))
+        active_nodes_b = [np.unique(inci[a - 1, :]) for a in active_elem_b]
+        active_nodes = np.unique(inci[active_elem - 1, :])
+
+        # --- partículas → nodos y predictor SIN amortiguamiento ---
+        grids, nmass_b, nmomentum_b, nmomentum_bt, shfnp_b = [], [], [], [], []
+        for s, m in zip(slices, mp_elem_b):
+            grid = inci, cor, active_elem, active_nodes, m
+            particle = xp[s], vp[s], Vp[s], Mp[s], sig[s], bp[s], tp[s]
+            nmass, nmomentum, niforce, neforce, shfnp = particles_to_nodes(grid, particle)
+            nmomentum_t = np.copy(nmomentum)
+            nmomentum += (niforce + neforce)*dtime
+            grids.append(grid)
+            nmass_b.append(nmass)
+            nmomentum_b.append(nmomentum)
+            nmomentum_bt.append(nmomentum_t)
+            shfnp_b.append(shfnp)
+
+        # --- corrector de contacto ---
+        nmassS = nmass_b[0] + nmass_b[1]
+        nmomentumS = nmomentum_b[0] + nmomentum_b[1]
+        mesh = inci, cor, self.__node_support, active_nodes
+        bodies = [
+            (nmass_b[k], nmomentum_b[k], active_elem_b[k], active_nodes_b[k],
+             mp_elem_b[k], Mp[slices[k]], xp[slices[k]]) for k in (0, 1)]
+        nmomentum_b = contact2(bodies, nmassS, nmomentumS, mesh, dtime, mu,
+                               normales=normals)
+
+        # --- amortiguamiento con la fuerza ya corregida por el contacto ---
+        for k in (0, 1):
+            fc = (nmomentum_b[k] - nmomentum_bt[k]) / dtime
+            # signo del momentum al inicio del paso, como en el original: en los
+            # nodos sin contacto fc = f_int + f_ext y el resultado es el mismo
+            ndamping = -dampfac*np.multiply(np.absolute(fc), np.sign(nmomentum_bt[k]))
+            nmomentum_b[k] = nmomentum_b[k] + ndamping*dtime
+
+        # --- nodos → partículas, por cuerpo (igual al original) ---
+        for k, s in enumerate(slices):
+            nforce = 1 / dtime * (nmomentum_b[k] - nmomentum_bt[k])
+            nmomentum, nforce = BC_Dirichlet_momentum3(
+                active_nodes, fixed_nodesX, fixed_nodesY, nmomentum_b[k], nforce)
+            nquantities = nmass_b[k], nmomentum, nforce
+            particle = xp[s], vp[s], Vp[s], Mp[s], sig[s], shfnp_b[k]
+            xp[s], vp[s], nvel = nodes_to_particle_vel(grids[k], particle, nquantities, dtime)
+            nvel = BC_Dirichlet_vel(active_nodes, fixed_nodesX, fixed_nodesY, nvel)
+
+            particle = Fp[s], Vp[s], Vp0[s], epse[s], epsp[s], sig[s], shfnp_b[k], Prop[s]
+            Fp[s], Vp[s], epse[s], epsp[s], sig[s] = nodes_to_particle_stress2(
+                grids[k], particle, nvel, dtime, plasticity_flags[k])
+            self.__mp_mp_elem[s] = mp_elem_b[k]
+
     # ===================================================================
     #  Consolidación: doble fase v-w (docs/plan_dos_fases_ui.md)
     # ===================================================================
@@ -904,6 +993,14 @@ class ModelExcuteAnalysisMPM:
           (l. 474) en vez de heredarlo del paso geoestático.
         """
         self._inject_state(prev_state)
+        if stage.reset_positions:
+            # Las partículas vuelven al modelo dibujado con los esfuerzos de la
+            # etapa anterior (talud_2021.py recrea las partículas en su posición
+            # inicial y solo hereda sig). Antes de recalcular la frontera.
+            self.__mp_xp[:] = self.__mp_xp0
+            self.__mp_mp_elem, self.__mp_active_elem = search_MP(
+                self.__mp_mp_elem, self.__mp_xp, self.mesh.ele_size(), self.mesh.nelex())
+            print("[HANDOFF] posiciones reiniciadas al modelo dibujado")
         self.initBoundaryParticles()
 
         if (stage.stage_type in (StageType.DYNAMIC, StageType.CONSOLIDATION) and
@@ -915,8 +1012,8 @@ class ModelExcuteAnalysisMPM:
             print(f"[HANDOFF] vp=0 al entrar a la etapa {stage.stage_type.value} "
                   f"(desde {prev_stage.stage_type.value})")
 
-        if stage.reset_strains:
-            # Deformaciones a cero; esfuerzos y posiciones se conservan. Con
+        if stage.reset_strains or stage.reset_positions:
+            # Deformaciones a cero; los esfuerzos se conservan. Con
             # Fp = I el volumen vuelve a Vp0 (Vp = det(Fp)·Vp0).
             self.__vm_Fp[:] = 0.0
             self.__vm_Fp[:, 0] = 1.0
@@ -1217,6 +1314,9 @@ class ModelExcuteAnalysisMPM:
                 
                 if consolidation:
                     self._run_one_mpm_step_two_phase(plasticity_flags[0])
+                elif multi_body and stage.contact_damping == 'despues':
+                    self._run_one_mpm_step_multibody_damp_post(
+                        plasticity_flags, stage.friction, stage.contact_normals)
                 elif multi_body:
                     self._run_one_mpm_step_multibody(plasticity_flags, stage.friction,
                                                      stage.contact_normals)
@@ -1627,6 +1727,7 @@ class ModelExcuteAnalysisMPM:
                     
         #variables
         self.__mp_xp = np.asarray(mp_xp)
+        self.__mp_xp0 = np.copy(self.__mp_xp)
         self.__mp_property = np.asarray(mp_property)
         self.__mp_mp_elem = np.asarray(mp_elem)
         self.__mp_active_elem = np.unique(self.__mp_mp_elem[:, 0])

@@ -483,15 +483,19 @@ class DialogStages(QDialog):
         self._add_row(form, "normals", "Normales de contacto", self.cbNormals)
 
         self.cbReset = QComboBox()
-        self.cbReset.addItem("No", False)
-        self.cbReset.addItem("Sí", True)
+        self.cbReset.addItem("No", 0)
+        self.cbReset.addItem("Deformaciones", 1)
+        self.cbReset.addItem("Deformaciones y posiciones", 2)
         self.cbReset.setToolTip(
-            "Al empezar la etapa pone en cero las deformaciones (elásticas, "
-            "plásticas y gradiente de deformación).\nSe conservan esfuerzos y "
-            "posiciones. Los desplazamientos de resultados ya se miden desde el "
-            "inicio de cada etapa.")
+            "Al empezar la etapa:\nDeformaciones: pone en cero las deformaciones "
+            "(elásticas, plásticas y gradiente de deformación); se conservan "
+            "esfuerzos y posiciones.\nDeformaciones y posiciones: además devuelve "
+            "los puntos a la posición del modelo dibujado, con los esfuerzos de la "
+            "etapa anterior (el modelo dibujado es el terreno actual; se descarta "
+            "el asentamiento del geostático).\nLos desplazamientos de resultados ya "
+            "se miden desde el inicio de cada etapa.")
         self.cbReset.currentIndexChanged.connect(self._on_field_changed)
-        self._add_row(form, "reset", "Reiniciar deformaciones", self.cbReset)
+        self._add_row(form, "reset", "Reiniciar", self.cbReset)
 
         # Cambio de material por grupo, desde esta etapa
         lbl_mat = QLabel("Material desde esta etapa")
@@ -712,7 +716,9 @@ class DialogStages(QDialog):
             self._set_combo_data(self.cbContact, bool(stage.get("MULTICUERPO", False)))
             self.spFriction.setValue(float(stage.get("FRICCION", 0.0)))
             self._set_combo_data(self.cbNormals, stage.get("NORMALESCONTACTO", "fija_y"))
-            self._set_combo_data(self.cbReset, bool(stage.get("REINICIARDEFORMACIONES", False)))
+            self._set_combo_data(self.cbReset,
+                                 2 if stage.get("REINICIARPOSICIONES") else
+                                 1 if stage.get("REINICIARDEFORMACIONES") else 0)
             changes = stage.get("CAMBIOMATERIAL") or {}
             for gid, cb in self.cbMaterial.items():
                 self._set_combo_data(cb, changes.get(gid))
@@ -743,7 +749,8 @@ class DialogStages(QDialog):
         stage["MULTICUERPO"] = bool(self.cbContact.currentData()) and stage["TIPO"] == "dynamic"
         stage["FRICCION"] = self.spFriction.value()
         stage["NORMALESCONTACTO"] = self.cbNormals.currentData()
-        stage["REINICIARDEFORMACIONES"] = bool(self.cbReset.currentData())
+        stage["REINICIARDEFORMACIONES"] = self.cbReset.currentData() >= 1
+        stage["REINICIARPOSICIONES"] = self.cbReset.currentData() == 2
         stage["CAMBIOMATERIAL"] = {gid: cb.currentData()
                                    for gid, cb in self.cbMaterial.items()
                                    if cb.currentData() is not None}

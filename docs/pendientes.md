@@ -122,6 +122,19 @@ aplicación (≈ 15 de octubre de 2026).
 
 ## 4. Validación y decisiones de modelo
 
+- [x] **Reiniciar posiciones por etapa** (`REINICIARPOSICIONES`; en el diálogo,
+      "Reiniciar: Deformaciones y posiciones"). Revierte la decisión del 24 sep.
+      (`plan_fase_b.md` §6.3): el modelo dibujado es el terreno actual y el
+      asentamiento del geostático (0.40 m en el talud) es numérico, así que la
+      falla parte de las posiciones dibujadas con los esfuerzos del geostático,
+      como `talud_2021.py`. Prueba de 0.3 s contra el script desde el mismo
+      geostático: posiciones a 6e-9 m, esfuerzos a 7e-4 kPa (no es bit a bit
+      porque el proyecto actual numera los puntos en otro orden) — 21 nov.
+- [ ] Talud con la discretización publicada por Sandoval (0.25 m, base 0.25 m,
+      rampa de 50 pasos, 25 960 puntos): `talud_2021_025.py` en la carpeta de la
+      referencia y el mismo modelo en la app, para comparar con d = 6.51 m
+      (G8, suelo 14), medida del pie del talud al pie del depósito — 21 nov.
+
 - [x] Tolerancia de la capacidad portante: `tolff = 0.011`, la misma de
       `Ca_portante2.py` (con 0.01 los esfuerzos cambian ~15 %;
       [plan_pre_validacion.md §5.5](plan_pre_validacion.md)) — 9 oct.
@@ -167,9 +180,36 @@ aplicación (≈ 15 de octubre de 2026).
       diálogo de etapas. 'fija_y' idéntico bit a bit (muro de dos cuerpos, 19
       campos, diferencia 0); bloques contra la solución analítica exactos en
       pared vertical, piso y esquina — 28 oct.
+- [ ] **Amortiguamiento después del contacto** (`AMORTIGUAMIENTOCONTACTO =
+      'despues'`, `_run_one_mpm_step_multibody_damp_post`; 'antes' = original,
+      por defecto). Con él el muro queda en equilibrio real (ΣF ≈ 0) y desliza
+      cuando debe; el μ crítico del muro pequeño queda entre 0,15 y 0,20
+      (`MODELO MURO/docs/04_amortiguamiento_despues_del_contacto.md`). Falta:
+      campo en el diálogo de etapas y las pruebas de bloque — 27 nov.
 - [ ] Caso del muro en voladizo (objetivo de la tesis), trabajado fuera de este
       repositorio: requiere normales horizontales en el contacto muro–relleno y
       revisar el amortiguamiento local en el paso multicuerpo antes de traerlo.
+- [ ] **Cuerpos con varios materiales**: hoy grupo de puntos = material = cuerpo
+      de contacto, y el contacto exige exactamente 2 grupos. Un campo "cuerpo" por
+      grupo permitiría fundación y relleno de materiales distintos en el mismo
+      cuerpo (fundación compresible, falla general del muro). El motor ya guarda
+      las propiedades por partícula — 30 nov.
+- [ ] Fuerzas de contacto por nodo como resultado (empuje sobre el vástago,
+      presión bajo la zapata → momento y resortes equivalentes) — 30 nov.
+
+### Resultados y etapas (vistos con el muro, 30 nov.–1 dic.)
+
+- [ ] **Reanudar conserva los resultados previos**: hoy una corrida reanudada
+      guarda solo las etapas que corrió y reemplaza las anteriores. Conservar las
+      etapas 1..N−1 si el proyecto aún las tiene.
+- [ ] **Desplazamientos continuos entre etapas dinámicas seguidas**: hoy se
+      reinician en cada etapa; reiniciar solo al salir de una cuasi-estática.
+- [ ] **Eje de tiempo de las gráficas**: el geostático ocupa una unidad por
+      incremento y la dinámica va en segundos en el mismo eje (10 incrementos +
+      6 s = "16"). Marcar el inicio de cada etapa o graficar una etapa sola.
+- [ ] **Confirmar antes de reemplazar resultados por parciales**: una corrida
+      cancelada (también al cerrar la ventana de progreso) guarda sus parciales
+      encima de los resultados completos; pasó con el muro v3 el 1 dic.
 
 ## 6. Rendimiento
 

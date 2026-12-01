@@ -302,6 +302,10 @@ hereda todo y tiene un material fijo por grupo.
    **posiciones**: devolver las partículas a su sitio inicial, como hace el
    script, descarta el asentamiento del geostático, que en este talud llega a
    **0.40 m**.
+   *Revisado el 21 nov.:* ese asentamiento es numérico (el talud dibujado es el
+   terreno actual, ya consolidado), así que se agregó la opción de reiniciar
+   también las posiciones, como el script; es la que se usa en la validación
+   final. Ver [pendientes.md](pendientes.md) §4.
 3. Material: campo "Modelo" (Mohr-Coulomb / Elástico) en el panel y la tarjeta
    de materiales.
 

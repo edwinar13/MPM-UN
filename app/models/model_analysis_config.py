@@ -94,6 +94,11 @@ class AnalysisStage:
     # a ±x o ±y: caras verticales y horizontales, muros) o 'gradiente'
     # (calculadas sin redondear, sin interfaz). Ver docs/contacto_multicuerpo.md.
     contact_normals: str = 'fija_y'
+    # Orden del amortiguamiento local respecto al contacto: 'antes' (el de la
+    # referencia talud_2021_v2.py: se calcula por cuerpo con la fuerza previa a
+    # la corrección de contacto) o 'despues' (se calcula con la fuerza ya
+    # corregida, que se anula en el equilibrio; ver MODELO MURO/docs).
+    contact_damping: str = 'antes'
 
     # ─── Cambios al entrar a la etapa ───
     # Material que toma cada grupo desde esta etapa: {id_grupo: id_material}.
@@ -103,6 +108,11 @@ class AnalysisStage:
     # True = al entrar a la etapa se ponen en cero las deformaciones
     # (Fp = I, epse = epsp = 0, Vp = Vp0). Se conservan esfuerzos y posiciones.
     reset_strains: bool = False
+    # True = además las partículas vuelven a su posición inicial (la del
+    # modelo dibujado), con los esfuerzos de la etapa anterior. Es lo que hace
+    # talud_2021.py al iniciar la falla: la geometría dibujada es el terreno
+    # actual y el asentamiento del geostático se descarta. Implica reset_strains.
+    reset_positions: bool = False
 
     # ─── Consolidación (doble fase) ───
     # Presión de poros inicial (kPa, positiva en compresión), uniforme. Se
@@ -127,8 +137,10 @@ class AnalysisStage:
             "MULTICUERPO": self.multi_body,
             "FRICCION": self.friction,
             "NORMALESCONTACTO": self.contact_normals,
+            "AMORTIGUAMIENTOCONTACTO": self.contact_damping,
             "CAMBIOMATERIAL": dict(self.material_changes),
             "REINICIARDEFORMACIONES": self.reset_strains,
+            "REINICIARPOSICIONES": self.reset_positions,
             "PRESIONPOROSINICIAL": self.initial_pore_pressure,
         }
 
@@ -149,8 +161,11 @@ class AnalysisStage:
             multi_body=bool(d.get("MULTICUERPO", False)),
             friction=float(d.get("FRICCION", 0.0)),
             contact_normals=d.get("NORMALESCONTACTO", 'fija_y'),
+            contact_damping=d.get("AMORTIGUAMIENTOCONTACTO", 'antes'),
             material_changes=dict(d.get("CAMBIOMATERIAL") or {}),
-            reset_strains=bool(d.get("REINICIARDEFORMACIONES", False)),
+            reset_strains=bool(d.get("REINICIARDEFORMACIONES", False)
+                               or d.get("REINICIARPOSICIONES", False)),
+            reset_positions=bool(d.get("REINICIARPOSICIONES", False)),
             initial_pore_pressure=float(d.get("PRESIONPOROSINICIAL", 0.0)),
         )
 
