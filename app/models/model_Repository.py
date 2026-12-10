@@ -550,7 +550,7 @@ class ModelRepository():
         return self.__unguarded_copy_db_project['PUNTOSMATERIAL']
     
     def updateMaterialPointDB(self,id_MP, name=None, points=None,
-                              id_property=None, id_mesh_base=None):
+                              id_property=None, id_mesh_base=None, body=None):
 
         try: 
             if id_MP in self.__unguarded_copy_db_project['PUNTOSMATERIAL']: 
@@ -562,7 +562,14 @@ class ModelRepository():
                     self.__unguarded_copy_db_project['PUNTOSMATERIAL'][id_MP]["IDPROPIEDAD"]=id_property
                 if id_mesh_base != None:
                     self.__unguarded_copy_db_project['PUNTOSMATERIAL'][id_MP]["IDMALLABASE"]=id_mesh_base
-                    
+                if body != None:
+                    # CUERPO vacío = el grupo es su propio cuerpo (no se guarda la clave)
+                    group = self.__unguarded_copy_db_project['PUNTOSMATERIAL'][id_MP]
+                    if body.strip():
+                        group["CUERPO"] = body.strip()
+                    else:
+                        group.pop("CUERPO", None)
+
             return True
         except BaseException as err:
             print("[Doc: {}] Error al actualizar registro en <PUNTOSMATERIAL> de la base de datos".format(self.__name_doc_py))

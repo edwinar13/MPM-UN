@@ -151,7 +151,11 @@ class ModelExcuteAnalysisMPM:
         
         # listado de puntos materiales y contornos
         self.list_boundaries = list_boundaries
-        self.list_point_material = list_point_material
+        # Los grupos de un mismo cuerpo quedan seguidos (ver _order_by_body):
+        # todo lo que recorre los grupos (partículas, propiedades, resultados)
+        # usa este mismo orden.
+        self.list_point_material = self._order_by_body(
+            list_point_material, model_current_project.getModelsPointsMaterials())
         
         # datos de tiempo
         self.__tm_dataTime = dataTime
@@ -195,9 +199,12 @@ class ModelExcuteAnalysisMPM:
         self.__mp_xp0 = None   # posiciones del modelo dibujado (reiniciar posiciones)
         self.__mp_active_elem = None
         self.__mp_nmp = None
-        # Cuerpos: un grupo de puntos materiales = un rango [start, end) de
-        # los arrays de partículas (ver initMaterialPoint). Los arrays siguen
-        # siendo uno solo; un cuerpo es una vista sobre ellos.
+        # Grupos y cuerpos (ver initMaterialPoint). Cada grupo de puntos
+        # materiales es un rango [start, end) de los arrays de partículas y
+        # tiene su material. Un cuerpo es uno o varios grupos seguidos con el
+        # mismo CUERPO: comparte un campo de velocidades y es la unidad del
+        # contacto. Los arrays siguen siendo uno solo; son vistas sobre ellos.
+        self.__groups = []
         self.__bodies = []
         self.__node_support = None
 
@@ -425,8 +432,8 @@ class ModelExcuteAnalysisMPM:
 
         Args:
             use_gauss: Si True, usa particles_to_nodes_gauss2 y nodes_to_particle_stress_gauss.
-            plasticity_flags: flag de plasticidad (0 o 1) de cada cuerpo, ver
-                _body_plasticity_flags(). Si todos coinciden, el esfuerzo se
+            plasticity_flags: flag de plasticidad (0 o 1) de cada grupo, ver
+                _group_plasticity_flags(). Si todos coinciden, el esfuerzo se
                 actualiza en una sola llamada, exactamente como antes.
         """
         # Referencias locales
@@ -500,14 +507,14 @@ class ModelExcuteAnalysisMPM:
                 Fp, Vp, epse, epsp, sig = nodes_to_particle_stress2(
                     grid, particle, nvel, dtime, plasticity_flag)
         else:
-            # Cuerpos con distinto flag (un material elástico junto a uno
+            # Grupos con distinto flag (un material elástico junto a uno
             # Mohr-Coulomb en una etapa plástica). stress2 actualiza cada
-            # partícula por separado, así que llamarla por cuerpo da lo mismo
+            # partícula por separado, así que llamarla por grupo da lo mismo
             # que una sola llamada, pero con el flag de cada uno. La variante
             # gauss promedia por elemento entre partículas: no se puede partir
             # así (se valida antes de la etapa, ver _check_stage_bodies).
-            for body, flag in zip(self.__bodies, plasticity_flags):
-                s = slice(body['start'], body['end'])
+            for group, flag in zip(self.__groups, plasticity_flags):
+                s = slice(group['start'], group['end'])
                 grid_b = grid[0], grid[1], grid[2], grid[3], mp_elem[s]
                 particle_b = Fp[s], Vp[s], Vp0[s], epse[s], epsp[s], sig[s], shfnp[s], Prop[s]
                 Fp[s], Vp[s], epse[s], epsp[s], sig[s] = nodes_to_particle_stress2(
@@ -529,14 +536,65 @@ class ModelExcuteAnalysisMPM:
     # ===================================================================
     #  Varios cuerpos con contacto (FASE B, docs/plan_fase_b.md)
     # ===================================================================
-    def _body_plasticity_flags(self, stage):
-        """Flag de plasticidad de cada cuerpo en esta etapa.
+    @staticmethod
+    def _body_key(model_material_point, id_material_point):
+        """Clave del cuerpo de un grupo: su CUERPO, o el propio grupo si no
+        tiene (así cada grupo sin CUERPO es su propio cuerpo, como antes)."""
+        body = (model_material_point.getBody() or "").strip()
+        return ('cuerpo', body) if body else ('grupo', id_material_point)
+
+    @classmethod
+    def _order_by_body(cls, list_point_material, models_material_point):
+        """Reordena los grupos para que los de un mismo cuerpo queden seguidos.
+
+        Los cuerpos van en el orden en que aparece su primer grupo y, dentro
+        de cada cuerpo, los grupos conservan su orden. Si ningún grupo
+        comparte cuerpo, el orden no cambia.
+        """
+        order = {}
+        for id_mp in list_point_material:
+            key = cls._body_key(models_material_point[id_mp], id_mp)
+            order.setdefault(key, []).append(id_mp)
+        return {id_mp: list_point_material[id_mp]
+                for ids in order.values() for id_mp in ids}
+
+    def _group_plasticity_flags(self, stage):
+        """Flag de plasticidad de cada grupo en esta etapa.
 
         Plastifica si el material es Mohr-Coulomb Y la etapa lo permite: el
         material dice si PUEDE plastificar, la etapa si se permite AHORA.
+        Es por grupo (no por cuerpo) porque un cuerpo puede tener grupos de
+        materiales distintos.
         """
-        return [stage.plasticity_flag if body['plastic'] else 0
-                for body in self.__bodies]
+        return [stage.plasticity_flag if group['plastic'] else 0
+                for group in self.__groups]
+
+    def _body_stress2(self, k, grid, shfnp, nvel, dtime, plasticity_flags):
+        """Esfuerzo y deformación (nodes_to_particle_stress2) del cuerpo k con
+        su campo de velocidades nvel.
+
+        Si todos los grupos del cuerpo tienen el mismo flag es UNA llamada
+        sobre el rango del cuerpo, idéntica a la de antes de que un cuerpo
+        pudiera tener varios grupos. Si no, una llamada por grupo: stress2
+        trata cada partícula por separado, así que solo cambia el flag.
+        """
+        Fp, Vp, Vp0 = self.__vm_Fp, self.__vm_Vp, self.__vm_Vp0
+        epse, epsp, sig, Prop = (self.__vm_epse, self.__vm_epsp,
+                                 self.__vm_sig, self.__mp_prop)
+        body = self.__bodies[k]
+        flags = [plasticity_flags[i] for i in body['groups']]
+        if len(set(flags)) == 1:
+            parts = [(body['start'], body['end'], flags[0])]
+        else:
+            parts = [(self.__groups[i]['start'], self.__groups[i]['end'], plasticity_flags[i])
+                     for i in body['groups']]
+        for start, end, flag in parts:
+            s = slice(start, end)
+            loc = slice(start - body['start'], end - body['start'])
+            grid_p = grid[0], grid[1], grid[2], grid[3], grid[4][loc]
+            particle = Fp[s], Vp[s], Vp0[s], epse[s], epsp[s], sig[s], shfnp[loc], Prop[s]
+            Fp[s], Vp[s], epse[s], epsp[s], sig[s] = nodes_to_particle_stress2(
+                grid_p, particle, nvel, dtime, flag)
 
     def _check_stage_bodies(self, stage, use_gauss, flags):
         """Combinaciones que el motor todavía no resuelve. Devuelve un
@@ -552,8 +610,9 @@ class ModelExcuteAnalysisMPM:
                         f"disponible en etapas dinámicas sin integración gauss.")
             if len(self.__bodies) != 2:
                 return (f"Etapa '{name}': el contacto entre cuerpos funciona por ahora "
-                        f"con exactamente 2 grupos de puntos materiales "
-                        f"(hay {len(self.__bodies)}).")
+                        f"con exactamente 2 cuerpos (hay {len(self.__bodies)}). Un cuerpo "
+                        f"es un grupo de puntos materiales, o varios grupos con el "
+                        f"mismo nombre en 'Cuerpo'.")
         return ""
 
     def _run_one_mpm_step_multibody(self, plasticity_flags, mu, normals='fija_y'):
@@ -631,9 +690,7 @@ class ModelExcuteAnalysisMPM:
             xp[s], vp[s], nvel = nodes_to_particle_vel(grids[k], particle, nquantities, dtime)
             nvel = BC_Dirichlet_vel(active_nodes, fixed_nodesX, fixed_nodesY, nvel)
 
-            particle = Fp[s], Vp[s], Vp0[s], epse[s], epsp[s], sig[s], shfnp_b[k], Prop[s]
-            Fp[s], Vp[s], epse[s], epsp[s], sig[s] = nodes_to_particle_stress2(
-                grids[k], particle, nvel, dtime, plasticity_flags[k])
+            self._body_stress2(k, grids[k], shfnp_b[k], nvel, dtime, plasticity_flags)
             self.__mp_mp_elem[s] = mp_elem_b[k]
 
     def _run_one_mpm_step_multibody_damp_post(self, plasticity_flags, mu, normals='fija_y'):
@@ -719,9 +776,7 @@ class ModelExcuteAnalysisMPM:
             xp[s], vp[s], nvel = nodes_to_particle_vel(grids[k], particle, nquantities, dtime)
             nvel = BC_Dirichlet_vel(active_nodes, fixed_nodesX, fixed_nodesY, nvel)
 
-            particle = Fp[s], Vp[s], Vp0[s], epse[s], epsp[s], sig[s], shfnp_b[k], Prop[s]
-            Fp[s], Vp[s], epse[s], epsp[s], sig[s] = nodes_to_particle_stress2(
-                grids[k], particle, nvel, dtime, plasticity_flags[k])
+            self._body_stress2(k, grids[k], shfnp_b[k], nvel, dtime, plasticity_flags)
             self.__mp_mp_elem[s] = mp_elem_b[k]
 
     # ===================================================================
@@ -1194,8 +1249,8 @@ class ModelExcuteAnalysisMPM:
             # Material vigente de cada grupo en esta etapa (cambia con
             # CAMBIOMATERIAL): Resultados lo usa para colorear por material
             cfg_index = next(k for k, s in enumerate(self.analysis_config.stages) if s is stage)
-            materials = {body['id']: target for body, target in
-                         zip(self.__bodies, self._stage_materials(self.analysis_config, cfg_index))}
+            materials = {group['id']: target for group, target in
+                         zip(self.__groups, self._stage_materials(self.analysis_config, cfg_index))}
             frames_meta.append({
                 'ETAPA': i + 1,
                 'TIPO': stage.stage_type.value,
@@ -1269,7 +1324,7 @@ class ModelExcuteAnalysisMPM:
         self.__vm_bp[:] = self.__vm_bp0
 
         use_gauss = stage_use_gauss(stage)
-        plasticity_flags = self._body_plasticity_flags(stage)
+        plasticity_flags = self._group_plasticity_flags(stage)
         stage_label = self._stage_label(stage)
         multi_body = stage.multi_body
         consolidation = stage.stage_type == StageType.CONSOLIDATION
@@ -1280,7 +1335,7 @@ class ModelExcuteAnalysisMPM:
               f'Steps={steps_time}, dt={dt_time}, damp={stage.damping_factor}')
         if multi_body:
             print(f"[DYNAMIC] {len(self.__bodies)} cuerpos con contacto, mu={stage.friction}, "
-                  f"plasticidad por cuerpo={plasticity_flags}")
+                  f"plasticidad por grupo={plasticity_flags}")
         
         # Inicializar arrays de resultados
         n_graphic_steps = len(list_time_graphic)
@@ -1399,7 +1454,7 @@ class ModelExcuteAnalysisMPM:
         self.__step_dampfac = stage.damping_factor
 
         use_gauss = stage_use_gauss(stage)
-        plasticity_flags = self._body_plasticity_flags(stage)
+        plasticity_flags = self._group_plasticity_flags(stage)
         stage_label = self._stage_label(stage)
 
         # Arrays de tiempo para CE
@@ -1686,14 +1741,16 @@ class ModelExcuteAnalysisMPM:
         mp_volumes=[]
         mp_velocities=[]
         mp_forces=[]
-        bodies = []
+        groups = []
 
         for id_material_point in list_point_material:
             model_material_point = models_material_point[id_material_point]
             points = model_material_point.getPoints()
             name = model_material_point.getName()
             id_property = model_material_point.getIdProperty()
-            bodies.append({'id': id_material_point, 'name': name,
+            groups.append({'id': id_material_point, 'name': name,
+                           'body': self._body_key(model_material_point, id_material_point),
+                           'body_name': (model_material_point.getBody() or name).strip(),
                            'start': len(mp_xp), 'end': len(mp_xp) + len(points),
                            'plastic': True})  # 'plastic' lo fija initProperties
 
@@ -1732,8 +1789,24 @@ class ModelExcuteAnalysisMPM:
         self.__mp_mp_elem = np.asarray(mp_elem)
         self.__mp_active_elem = np.unique(self.__mp_mp_elem[:, 0])
         self.__mp_nmp = len(self.__mp_mp_elem)
+        # Cuerpos: grupos seguidos con la misma clave de cuerpo (el orden lo
+        # garantiza _order_by_body). Sin CUERPO, cada grupo es su cuerpo.
+        bodies = []
+        for i, g in enumerate(groups):
+            if bodies and bodies[-1]['key'] == g['body']:
+                bodies[-1]['end'] = g['end']
+                bodies[-1]['groups'].append(i)
+            else:
+                bodies.append({'key': g['body'], 'name': g['body_name'],
+                               'start': g['start'], 'end': g['end'], 'groups': [i]})
+        self.__groups = groups
         self.__bodies = bodies
-        assert bodies[-1]['end'] == self.__mp_nmp, "rangos de cuerpos inconsistentes"
+        assert groups[-1]['end'] == self.__mp_nmp, "rangos de grupos inconsistentes"
+        assert len({b['key'] for b in bodies}) == len(bodies), "grupos de un cuerpo no contiguos"
+        if len(bodies) < len(groups):
+            print("[CUERPOS] " + "; ".join(
+                f"{b['name']}: {', '.join(groups[i]['name'] for i in b['groups'])}"
+                for b in bodies))
 
         '''
         print("self.__mp_xp", self.__mp_xp)
@@ -1762,16 +1835,16 @@ class ModelExcuteAnalysisMPM:
 
         mp_prop=[]
         mp_density = []
-        for body, id_material_point in zip(self.__bodies, list_point_material):
+        for group, id_material_point in zip(self.__groups, list_point_material):
             model_material_point = models_material_point[id_material_point]
             points = model_material_point.getPoints()
             id_material = model_material_point.getIdProperty()
             row, density, plastic = self._material_row(id_material)
             # Material con que se armó el grupo, y el que tiene aplicado ahora
             # (una etapa puede cambiarlo, ver _apply_stage_materials)
-            body['material0'] = id_material
-            body['material'] = id_material
-            body['plastic'] = plastic
+            group['material0'] = id_material
+            group['material'] = id_material
+            group['plastic'] = plastic
 
             for point in points:
                 mp_prop.append(list(row))
@@ -1806,18 +1879,18 @@ class ModelExcuteAnalysisMPM:
         return row, mat['DENSIDAD']/1000, plastic
 
     def _stage_materials(self, config, index):
-        """Material vigente de cada cuerpo en la etapa `index`: el último
+        """Material vigente de cada grupo en la etapa `index`: el último
         CAMBIOMATERIAL de las etapas 0..index, o el material del grupo."""
         targets = []
-        for body in self.__bodies:
-            target = body['material0']
+        for group in self.__groups:
+            target = group['material0']
             for st in config.stages[:index + 1]:
-                target = st.material_changes.get(body['id'], target)
+                target = st.material_changes.get(group['id'], target)
             targets.append(target)
         return targets
 
     def _apply_stage_materials(self, config, index):
-        """Asigna a cada cuerpo el material vigente en la etapa `index`.
+        """Asigna a cada grupo el material vigente en la etapa `index`.
 
         El vigente es el último cambio (CAMBIOMATERIAL) de las etapas 0..index,
         o el material con que se armó el grupo. Se recalcula desde cero en
@@ -1827,17 +1900,17 @@ class ModelExcuteAnalysisMPM:
         plasticidad). Al cambiar, se hace como la fase de falla de la
         referencia: Prop nueva con columna 5 en cero y Mp = rho·Vp0.
         """
-        for body, target in zip(self.__bodies, self._stage_materials(config, index)):
-            if target == body['material']:
+        for group, target in zip(self.__groups, self._stage_materials(config, index)):
+            if target == group['material']:
                 continue
             row, density, plastic = self._material_row(target)
-            s = slice(body['start'], body['end'])
+            s = slice(group['start'], group['end'])
             self.__mp_prop[s] = row
             self.__vm_rhop[s] = density
             self.__vm_Mp[s] = np.multiply(self.__vm_rhop[s], self.__vm_Vp0[s])
-            body['material'] = target
-            body['plastic'] = plastic
-            print(f"[MATERIAL] cuerpo '{body['name']}': material {target} "
+            group['material'] = target
+            group['plastic'] = plastic
+            print(f"[MATERIAL] grupo '{group['name']}': material {target} "
                   f"(E={row[0]}, c={row[2]}, rho={density}, "
                   f"{'Mohr-Coulomb' if plastic else 'elástico'})")
 

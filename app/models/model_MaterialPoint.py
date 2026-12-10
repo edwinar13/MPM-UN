@@ -60,6 +60,14 @@ class ModelMaterialPoint:
         id_property = self.getData()[self.id]["IDPROPIEDAD"]
         return id_property
     
+    def getBody(self):
+        """Cuerpo al que pertenece el grupo ('' = el grupo es su propio cuerpo).
+
+        Los grupos con el mismo cuerpo forman un solo cuerpo continuo (un
+        campo de velocidades, sin contacto entre ellos), cada uno con su material.
+        """
+        return self.getData()[self.id].get("CUERPO", "")
+
     def getIdMeshBase(self):
         """ funcion para obtener el id de la malla base del conjunto de puntos material"""
         id_mesh_base = self.getData()[self.id]["IDMALLABASE"]
@@ -103,20 +111,21 @@ class ModelMaterialPoint:
     ###############################################################################
     
     def updateMaterialPoint(self,id_MP, name= None,  points= None,
-                            property = None, mesh_base = None):
+                            property = None, mesh_base = None, body = None):
         """ funcion para actualizar los datos de un conjunto de puntos material"""
         if name != None:
             self.__name = name
             self.text_name.text= "PM:{}".format(self.__name)
 
-           
+
         self.model_repository.updateMaterialPointDB(
             id_MP=id_MP,
             name=name,
             points=points,
             id_property=property.getId(),
-            id_mesh_base= mesh_base.getId()
-        )        
+            id_mesh_base= mesh_base.getId() if mesh_base is not None else None,
+            body=body
+        )
         self.property = property
 
     

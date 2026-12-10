@@ -189,11 +189,20 @@ aplicación (≈ 15 de octubre de 2026).
 - [ ] Caso del muro en voladizo (objetivo de la tesis), trabajado fuera de este
       repositorio: requiere normales horizontales en el contacto muro–relleno y
       revisar el amortiguamiento local en el paso multicuerpo antes de traerlo.
-- [ ] **Cuerpos con varios materiales**: hoy grupo de puntos = material = cuerpo
-      de contacto, y el contacto exige exactamente 2 grupos. Un campo "cuerpo" por
-      grupo permitiría fundación y relleno de materiales distintos en el mismo
-      cuerpo (fundación compresible, falla general del muro). El motor ya guarda
-      las propiedades por partícula — 30 nov.
+- [x] **Cuerpos con varios materiales** — hecho 2 dic. Campo "Cuerpo" en la
+      tarjeta del grupo (clave `CUERPO` en `PUNTOSMATERIAL`; vacío = el grupo es su
+      propio cuerpo). Los grupos con el mismo cuerpo comparten el campo de
+      velocidades y cada uno conserva su material; el contacto exige 2 cuerpos,
+      no 2 grupos. Verificado con el muro M1 corto (geostático + 0,3 s): el
+      código nuevo da bit a bit lo mismo que el anterior, y el suelo partido en
+      Fundación + Relleno (mismo material, mismo cuerpo) también, partido en
+      orden o por geometría. Con la fundación 10 veces más rígida su
+      asentamiento geostático baja de 4,8 a 0,5 mm.
+- [ ] **μ distinto por cara de contacto** (base vs. respaldo del muro): hoy un
+      solo μ por etapa vale para todo el contacto. En el volteo con μ = 0,6 la
+      fricción en el respaldo "cuelga" el relleno del vástago y estabiliza el
+      muro. Con las normales 'ejes' se podría usar μ_base en caras ±y y
+      μ_respaldo en caras ±x — 2 dic.
 - [ ] Fuerzas de contacto por nodo como resultado (empuje sobre el vástago,
       presión bajo la zapata → momento y resortes equivalentes) — 30 nov.
 
@@ -210,6 +219,11 @@ aplicación (≈ 15 de octubre de 2026).
 - [ ] **Confirmar antes de reemplazar resultados por parciales**: una corrida
       cancelada (también al cerrar la ventana de progreso) guarda sus parciales
       encima de los resultados completos; pasó con el muro v3 el 1 dic.
+- [ ] **Flechas de carga en lugar equivocado tras editar grupos**: con el muro
+      de fundación rígida (2 dic.), después de crear grupos nuevos y poner las
+      cargas, el dibujo y los resultados mostraban flechas en otras partículas;
+      al cerrar y reabrir el proyecto quedaron bien. El cálculo usó las cargas
+      correctas (el asentamiento está bajo la carga). Es solo de dibujo.
 
 ## 6. Rendimiento
 

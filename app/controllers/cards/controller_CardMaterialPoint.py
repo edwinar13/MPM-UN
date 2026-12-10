@@ -31,7 +31,8 @@ class ControllerCardMaterialPoint(QObject):
     def __initCard(self):
         self.view_card_material_point = viewCardDrawMaterialPoint(self)
         name_mesh = self.mesh_base.getName() if self.mesh_base is not None else "Archivo"
-        self.view_card_material_point.showData(name = self.name, color = self.color, name_property=self.name_property, name_mesh=name_mesh)
+        self.view_card_material_point.showData(name = self.name, color = self.color, name_property=self.name_property,
+                                               name_mesh=name_mesh, body=self.model_point_material.getBody())
 
     def __initEvent(self):
         """ Asigna las ranuras (Slot) a las señales (Signal). """ 
@@ -86,7 +87,8 @@ class ControllerCardMaterialPoint(QObject):
             id_MP= self.id,
             name=self.name,
             property=property_,
-            mesh_base=self.mesh_base
+            mesh_base=self.mesh_base,
+            body=self.view_card_material_point.getBody()
             )
         self.setColor()
         self.signal_edit_material_point.emit()

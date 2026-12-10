@@ -3,7 +3,8 @@ from PySide6.QtCore import ( Signal, QSize,QTimer, Qt)
 from PySide6.QtGui import (QIcon, QFont, QPixmap, QColor, QPainter, QPen)
 
 
-from PySide6.QtWidgets import ( QFrame, QGraphicsDropShadowEffect, QColorDialog)
+from PySide6.QtWidgets import ( QFrame, QGraphicsDropShadowEffect, QColorDialog,
+                                QFormLayout, QLabel, QLineEdit)
 
 from ui.ui_widget_draw_material_point_card import Ui_FormDrawMaterialPointCard
 from utils import class_ui_dialog_msg
@@ -78,7 +79,26 @@ class viewCardDrawMaterialPoint(QFrame, Ui_FormDrawMaterialPointCard):
 
         self.comboBox_PointMaterialProperty.setEnabled(False)
         self.setPropertyStyle(widget=self.comboBox_PointMaterialProperty, name_property="QComboBoxStyle", property= 2)
-     
+
+        # Cuerpo (no está en el .ui): grupos con el mismo nombre forman un solo
+        # cuerpo, cada uno con su material; vacío = el grupo es su propio cuerpo.
+        self.label_textPointMaterialBody = QLabel("Cuerpo:", self.frame_edit)
+        self.label_textPointMaterialBody.setMinimumSize(self.label_textPointMateriallabel.minimumSize())
+        self.label_textPointMaterialBody.setAlignment(self.label_textPointMateriallabel.alignment())
+        self.label_textPointMaterialBody.setProperty("QLabelStyle", 3)
+        self.lineEdit_body = QLineEdit(self.frame_edit)
+        self.lineEdit_body.setPlaceholderText("(el propio grupo)")
+        self.lineEdit_body.setToolTip(
+            "Grupos con el mismo cuerpo se mueven como un solo cuerpo continuo\n"
+            "(sin contacto entre ellos), cada uno con su material. Ejemplo:\n"
+            "Fundación y Relleno con cuerpo 'Suelo' frente al grupo Muro.\n"
+            "Vacío: el grupo es su propio cuerpo.")
+        self.lineEdit_body.setMinimumSize(self.comboBox_PointMaterialProperty.minimumSize())
+        self.lineEdit_body.setEnabled(False)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.LabelRole, self.label_textPointMaterialBody)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.FieldRole, self.lineEdit_body)
+        self.__card_body = ""
+
     def __initEventUi(self):
         """ Asigna las ranuras (Slot) a las señales (Signal). """ 
         self.toolButton_showHideLabel.clicked.connect(self.__clickedToolButtonShowHideLabel)
@@ -109,6 +129,7 @@ class viewCardDrawMaterialPoint(QFrame, Ui_FormDrawMaterialPointCard):
         self.lineEdit_nameMaterialPoint.setFocus()
  
         self.comboBox_PointMaterialProperty.setEnabled(True)
+        self.lineEdit_body.setEnabled(True)
         self.current_index_property = self.comboBox_PointMaterialProperty.currentIndex()
         self.setPropertyStyle(widget=self.comboBox_PointMaterialProperty, name_property="QComboBoxStyle", property= 1)
 
@@ -127,6 +148,8 @@ class viewCardDrawMaterialPoint(QFrame, Ui_FormDrawMaterialPointCard):
         #self.frame_color.setStyleSheet('background-color : {}'.format(self.__card_color_material_point))
         self.comboBox_PointMaterialProperty.setEnabled(False)
         self.comboBox_PointMaterialProperty.setCurrentIndex(self.current_index_property)
+        self.lineEdit_body.setEnabled(False)
+        self.lineEdit_body.setText(self.__card_body)
         self.setPropertyStyle(widget=self.comboBox_PointMaterialProperty, name_property="QComboBoxStyle", property= 2)
  
 
@@ -146,6 +169,9 @@ class viewCardDrawMaterialPoint(QFrame, Ui_FormDrawMaterialPointCard):
         self.label_cardNameMaterialPoint.setText(self.__card_name_material_point)
 
         self.comboBox_PointMaterialProperty.setEnabled(False)
+        self.lineEdit_body.setEnabled(False)
+        self.__card_body = self.lineEdit_body.text().strip()
+        self.lineEdit_body.setText(self.__card_body)
         self.current_index_property = None
         self.setPropertyStyle(widget=self.comboBox_PointMaterialProperty, name_property="QComboBoxStyle", property= 2)
         
@@ -215,14 +241,20 @@ class viewCardDrawMaterialPoint(QFrame, Ui_FormDrawMaterialPointCard):
     def getMeshBase(self):
         return self.label_textPointMaterialMesh.text()
 
+    def getBody(self):
+        """Nombre del cuerpo ('' = el grupo es su propio cuerpo)."""
+        return self.__card_body
+
     ###############################################################################
 	# ::::::::::::::::::::         MÉTODOS  GENERALES         ::::::::::::::::::::
 	###############################################################################
 
-    def showData(self, name, color, name_property, name_mesh):        
+    def showData(self, name, color, name_property, name_mesh, body=""):
         self.label_cardNameMaterialPoint.setText(u"{}".format(name))
         self.frame_color.setStyleSheet('background-color : {}'.format(color))
         self.label_textPointMaterialMesh.setText(name_mesh)
+        self.__card_body = body or ""
+        self.lineEdit_body.setText(self.__card_body)
 
 
     def setListProperties(self, properties_data, selected_property):         

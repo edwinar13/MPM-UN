@@ -455,12 +455,13 @@ class DialogStages(QDialog):
         # Interfaz entre grupos de puntos materiales (solo dinámico)
         self.cbContact = QComboBox()
         self.cbContact.addItem("Adherida (un solo campo)", False)
-        self.cbContact.addItem("Friccional (cada grupo es un cuerpo)", True)
+        self.cbContact.addItem("Friccional (contacto entre cuerpos)", True)
         self.cbContact.setToolTip(
             "Adherida: los grupos se mueven juntos en la interfaz (no deslizan "
-            "ni se separan).\nFriccional: cada grupo es un cuerpo con contacto "
-            "de Coulomb; pueden deslizar y separarse.\nPor ahora con exactamente "
-            "2 grupos y sin integración Gauss.")
+            "ni se separan).\nFriccional: cada cuerpo tiene su campo de velocidades "
+            "y contacto de Coulomb con el otro; pueden deslizar y separarse.\n"
+            "Un cuerpo es un grupo, o varios grupos con el mismo 'Cuerpo'.\n"
+            "Por ahora con exactamente 2 cuerpos y sin integración Gauss.")
         self.cbContact.currentIndexChanged.connect(self._on_field_changed)
         self.cbContact.currentIndexChanged.connect(self._update_friction_visibility)
         self._add_row(form, "contact", "Interfaz entre grupos", self.cbContact)
