@@ -3,7 +3,8 @@ es el widget menú de mallas."""
 
 from PySide6.QtCore import ( Signal, QSize,QTimer, Qt)
 from PySide6.QtGui import (QIcon, QFont,QTransform, QPen, QBrush, QPolygonF, QColor, QPalette)
-from PySide6.QtWidgets import ( QLabel,QFrame, QSpacerItem, QSizePolicy,QColorDialog)
+from PySide6.QtWidgets import ( QLabel,QFrame, QSpacerItem, QSizePolicy,QColorDialog,
+                                QCheckBox, QDoubleSpinBox, QHBoxLayout)
 from ui.ui_widget_result_menu_animation import Ui_FormMenuResultAnimation
 from utils import class_general
 
@@ -12,6 +13,7 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
     """Esta clase crea el QFrame draw-menu-resulta-animation para agregarlo a Frame Result.
     """ 
     signal_result_animation_color_styles = Signal()
+    signal_result_animation_color_range = Signal()
     signal_result_animation_grid = Signal()
     signal_result_animation_axis = Signal()
     signal_result_animation_label = Signal()
@@ -105,6 +107,30 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
         
         self.lineEdit_textColor.setAlignment(Qt.AlignCenter)
         self.setColor(0)
+
+        # Escala de color fija (mín, máx), para comparar corridas con la misma
+        # escala. Apagada, los campos muestran el rango de la corrida.
+        self.checkBox_fixedRange = QCheckBox("Escala fija", self.frame_4)
+        self.checkBox_fixedRange.setMinimumSize(QSize(110, 0))
+        self.checkBox_fixedRange.setProperty("QCheckBoxStyle", 1)
+        self.checkBox_fixedRange.setToolTip(
+            "Fija el mínimo y el máximo de la escala de color; los valores fuera\n"
+            "del rango toman el color del extremo. Sirve para comparar corridas.")
+        self.doubleSpinBox_rangeMin = QDoubleSpinBox(self.frame_4)
+        self.doubleSpinBox_rangeMax = QDoubleSpinBox(self.frame_4)
+        layout_range = QHBoxLayout()
+        layout_range.setSpacing(4)
+        for spin, tip in ((self.doubleSpinBox_rangeMin, "Mínimo de la escala"),
+                          (self.doubleSpinBox_rangeMax, "Máximo de la escala")):
+            spin.setMinimumSize(QSize(58, 25))
+            spin.setDecimals(4)
+            spin.setRange(-1e9, 1e9)
+            spin.setButtonSymbols(QDoubleSpinBox.NoButtons)
+            spin.setProperty("QDoubleSpinBoxStyle", 1)
+            spin.setToolTip(tip)
+            spin.setEnabled(False)
+            layout_range.addWidget(spin)
+        self.formLayout_4.insertRow(2, self.checkBox_fixedRange, layout_range)
         
         # ::::::::::   AJUSTA LA ESCENA  ::::::::::::
         self.icon_play = QIcon()
@@ -139,6 +165,9 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
         self.comboBox_ResultAnimationColorStyles_Puntos.currentIndexChanged.connect(self.__currentIndexChangedComboBoxResultAnimationColorStylesPoints)
         self.comboBox_ResultAnimationColorStyles_Resultados.currentIndexChanged.connect(self.__currentIndexChangedComboBoxResultAnimationColorStylesResults)
         self.btn_select_color.clicked.connect(self.__clickedToolButtonSelectColor)
+        self.checkBox_fixedRange.toggled.connect(self.__toggledCheckBoxFixedRange)
+        self.doubleSpinBox_rangeMin.editingFinished.connect(self.signal_result_animation_color_range.emit)
+        self.doubleSpinBox_rangeMax.editingFinished.connect(self.signal_result_animation_color_range.emit)
         self.checkBox_ResultAnimationGrid.stateChanged.connect(self.__stateChangedCheckBoxResultAnimationGrid)
         self.checkBox_ResultAnimationCountour.stateChanged.connect(self.__stateChangedCheckBoxResultAnimationCountour)   
         self.checkBox_ResultAnimationLabel.stateChanged.connect(self.__stateChangedCheckBoxResultAnimationLabel)
@@ -218,6 +247,11 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
             self.signal_result_animation_color_styles.emit()
         
     
+    def __toggledCheckBoxFixedRange(self, checked):
+        self.doubleSpinBox_rangeMin.setEnabled(checked)
+        self.doubleSpinBox_rangeMax.setEnabled(checked)
+        self.signal_result_animation_color_range.emit()
+
     def __stateChangedCheckBoxResultAnimationGrid(self):
         self.signal_result_animation_grid.emit()
     
@@ -298,6 +332,28 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
     
     def getColorCustomHue(self):
         return self.__color_custom_hue
+
+    def getColorRange(self):
+        """(mín, máx) fijado a mano, o None si la escala no está fija."""
+        if not self.checkBox_fixedRange.isChecked():
+            return None
+        return (self.doubleSpinBox_rangeMin.value(), self.doubleSpinBox_rangeMax.value())
+
+    def setColorRangeValues(self, vmin, vmax):
+        """Muestra el rango de la corrida mientras la escala no esté fija."""
+        if self.checkBox_fixedRange.isChecked():
+            return
+        for spin, value in ((self.doubleSpinBox_rangeMin, vmin), (self.doubleSpinBox_rangeMax, vmax)):
+            spin.blockSignals(True)
+            spin.setValue(value)
+            spin.blockSignals(False)
+
+    def setColorRangeEnabled(self, enable):
+        """La escala fija solo aplica a resultados, no al color por material."""
+        self.checkBox_fixedRange.setEnabled(enable)
+        fixed = enable and self.checkBox_fixedRange.isChecked()
+        self.doubleSpinBox_rangeMin.setEnabled(fixed)
+        self.doubleSpinBox_rangeMax.setEnabled(fixed)
     
     def getSizePoints(self):
         return self.doubleSpinBoxl_textResultAnimationSizePoints.value()

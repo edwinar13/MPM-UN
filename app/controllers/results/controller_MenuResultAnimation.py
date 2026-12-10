@@ -35,6 +35,7 @@ class ControllerMenuResultAnimation(QObject):
     def __initEvent(self):
         """ Asigna las ranuras (Slot) a las señales (Signal). """ 
         self.view_menu_result_animation.signal_result_animation_color_styles.connect(self.signalSceneTypeResult)
+        self.view_menu_result_animation.signal_result_animation_color_range.connect(self.signalSceneTypeResult)
         self.view_menu_result_animation.signal_result_animation_grid.connect(self.signalResultAnimationGrid)   
         self.view_menu_result_animation.signal_result_animation_axis.connect(self.signalResultAnimationAxis)
         self.view_menu_result_animation.signal_result_animation_label.connect(self.signalResultAnimationLabel)
@@ -213,7 +214,14 @@ class ControllerMenuResultAnimation(QObject):
 
         color_style = self.view_menu_result_animation.getColorStyle()
         hue = self.view_menu_result_animation.getColorCustomHue()
-         
+
+        # Escala de color: la de la corrida, o la fijada a mano para comparar
+        view = self.view_menu_result_animation
+        view.setColorRangeEnabled(type_result != 'default')
+        if type_result != 'default':
+            view.setColorRangeValues(*self.model_result.getResultRange(type_result, axis))
+        self.model_result.setColorRange(view.getColorRange())
+
         if color_style == 'Escala color':
             self.model_result.setTypeResult(type_result, axis, vector, color_style, hue)
         else:   

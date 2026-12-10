@@ -101,6 +101,8 @@ class ModelResult(QObject):
         self.__result_nodes= result_nodes
         self.__item_result_nodes=[]
         self.__loads_visible = True
+        # (mín, máx) de la escala de color fijada a mano; None = el de la corrida
+        self.__color_range = None
         self.__result_min = result_min
         self.__result_max = result_max
         
@@ -262,18 +264,30 @@ class ModelResult(QObject):
         'PRESIONPOROS', que solo existe si el análisis tuvo consolidación)."""
         return bool(self.__result_min) and self.__result_min.get(key) is not None
 
+    def getResultRange(self, type_result, axis):
+        """(mín, máx) de la variable en toda la corrida."""
+        key = result_key(type_result, axis)
+        return self.__result_min[key], self.__result_max[key]
+
+    def setColorRange(self, color_range):
+        """Escala de color fija (mín, máx) para comparar corridas; None
+        vuelve al rango de la corrida. Se aplica en el próximo setTypeResult."""
+        self.__color_range = color_range
+
     def setTypeResult(self, type_result, axis, vector, color_style, hue=0):
         for node in self.__item_result_nodes:
+            node.color_range = self.__color_range
             node.setTypeResult(type_result, axis, vector, color_style, hue)
-        self.scene_result.update() 
-        
+        self.scene_result.update()
+
         # Actualiza el tipo de barra de color
         if type_result == "default":
             min = 0
             max = 0
+        elif self.__color_range is not None:
+            min, max = self.__color_range
         else:
-            min = self.__result_min[result_key(type_result, axis)]
-            max = self.__result_max[result_key(type_result, axis)]
+            min, max = self.getResultRange(type_result, axis)
         self.color_bar_result.setTypeResult(type_result, axis, max, min)
         
                

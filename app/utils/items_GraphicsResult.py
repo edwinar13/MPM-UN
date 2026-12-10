@@ -480,8 +480,10 @@ class ItemResultNode(QGraphicsItem):
         self.data_result = data_result
         self.coorX = data_result['CORX']
         self.coorY = data_result['CORY']
-        self.result_min = result_min   
+        self.result_min = result_min
         self.result_max = result_max
+        # (mín, máx) fijado a mano para el color; None = el de la corrida
+        self.color_range = None
 
         
         # texto 
@@ -734,8 +736,11 @@ class ItemResultNode(QGraphicsItem):
                 self.circle_node.setColorBicolor(self.random_color_bicolor)
         else:
             type_result = result_key(self.type_result, self.axis)
-            min_value = self.result_min[type_result]
-            max_value = self.result_max[type_result] 
+            if self.color_range is not None:
+                min_value, max_value = self.color_range
+            else:
+                min_value = self.result_min[type_result]
+                max_value = self.result_max[type_result]
             value_data = self.data_result[type_result][self._time_view]  
             percent = self.evaluatePercent(value_data, (min_value, max_value))
             
