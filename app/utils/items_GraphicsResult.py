@@ -18,6 +18,20 @@ import sys
 import weakref
 import math
 
+# Escala "Amarillo-Rojo" (como YlOrRd de matplotlib): (posición, (r, g, b))
+YLORRD = ((0.0, (255, 255, 204)), (0.25, (254, 217, 118)), (0.5, (253, 141, 60)),
+          (0.75, (227, 26, 28)), (1.0, (128, 0, 38)))
+
+
+def color_ylorrd(fraction):
+    """Color de la escala Amarillo-Rojo para una fracción entre 0 y 1."""
+    fraction = min(max(fraction, 0.0), 1.0)
+    for (p0, c0), (p1, c1) in zip(YLORRD, YLORRD[1:]):
+        if fraction <= p1:
+            w = (fraction - p0) / (p1 - p0)
+            return QColor(*(round(a + w * (b - a)) for a, b in zip(c0, c1)))
+    return QColor(*YLORRD[-1][1])
+
 
 
 class TextNoMpItem(QGraphicsItem):
@@ -762,7 +776,10 @@ class ItemResultNode(QGraphicsItem):
                 saturation = int(1+((percent/100)*253))
                 value = 255
 
-            color = QColor.fromHsv(hue, saturation, value)
+            if self.color_style == "Amarillo-Rojo":
+                color = color_ylorrd(percent / 100)
+            else:
+                color = QColor.fromHsv(hue, saturation, value)
             self.brush = QBrush(color)   
             if self.showCircle:
                 self.circle_node.setColor(self.brush)
@@ -980,6 +997,10 @@ class ItemResultColorBar(QGraphicsItem):
             gradient.setColorAt(0.5, QColor(0, 255, 0, 255)) # verde            
             gradient.setColorAt(0.75, QColor(255, 255, 0, 255)) # amarillo
             gradient.setColorAt(1.0, QColor(255, 0, 0, 255)) # rojo
+
+        elif color_type == 5: # Amarillo-Rojo
+            for position, rgb in YLORRD:
+                gradient.setColorAt(position, QColor(*rgb))
 
         self.brush_rect_color = QBrush(gradient)
         self.pen_rect_color = QPen(QColor("#555"), 0, Qt.SolidLine)

@@ -205,6 +205,15 @@ aplicación (≈ 15 de octubre de 2026).
       μ_respaldo en caras ±x — 2 dic.
 - [ ] Fuerzas de contacto por nodo como resultado (empuje sobre el vástago,
       presión bajo la zapata → momento y resortes equivalentes) — 30 nov.
+      Lo pidió el director el 12 dic.: comparar los empujes del MPM con la
+      distribución clásica. Mientras tanto se sacan de SIGXX de las partículas
+      del relleno pegadas al vástago (ya se guardan); sale ruidoso, hay que
+      promediar por celda y en el tiempo.
+- [ ] **Penetración de partículas en el muro con giro grande** (M5d, 13,6°):
+      atribuida a las normales 'ejes' (solo ±x o ±y). El director sugiere
+      descartar el paso de tiempo, como en DEM: correr M5d con Courant 0,05 y
+      comparar la penetración. Si persiste, queda como limitación; el arreglo
+      es la normal desde la geometría del cuerpo — 12 dic.
 
 ### Resultados y etapas (vistos con el muro, 30 nov.–1 dic.)
 

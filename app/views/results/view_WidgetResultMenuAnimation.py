@@ -103,6 +103,7 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
         self.comboBox_ResultAnimationColorStyles_Resultados.addItem("Escala de grises")
         self.comboBox_ResultAnimationColorStyles_Resultados.addItem("Escala color")  
         self.comboBox_ResultAnimationColorStyles_Resultados.addItem("Azul-Rojo")
+        self.comboBox_ResultAnimationColorStyles_Resultados.addItem("Amarillo-Rojo")
         self.showStyleColor(0)
         
         self.lineEdit_textColor.setAlignment(Qt.AlignCenter)
@@ -449,6 +450,7 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
                 1: Escala de grises
                 2: Escala color
                 3: Azul-Rojo
+                4: Amarillo-Rojo
         """
 
         self.btn_select_color.setEnabled(False)
@@ -474,6 +476,8 @@ class ViewWidgetResultMenuAnimation(QFrame, Ui_FormMenuResultAnimation):
                 color = "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0,stop:0 rgba(255, 255, 255, 255), stop:1 {});".format(color_input)
             elif index == 3:
                 color = "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(0, 0, 255, 255), stop:0.25 rgba(0, 255, 255, 255), stop:0.5 rgba(0, 255, 0, 255), stop:0.75 rgba(255, 255, 0, 255), stop:1 rgba(255, 0, 0, 255));"
+            elif index == 4:
+                color = "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 #ffffcc, stop:0.25 #fed976, stop:0.5 #fd8d3c, stop:0.75 #e31a1c, stop:1 #800026);"
         self.lineEdit_textColor.setStyleSheet("border-color: #444444;background-color: {};".format(color))
 
     def setSteps(self, steps):
